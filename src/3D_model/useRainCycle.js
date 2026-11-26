@@ -2,16 +2,9 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-// =====================================================================
-// Har 20 sec ka cycle:
-//   0s - 19s    -> kuch nahi chalta
-//   20s         -> startRain + run DONO EK SAATH (Plane.001 pop-in bhi isi time)
-//   ~29s        -> barish band, Plane.001 gayab
-//   40s, 60s... -> startRain + run phir se, aise hi baar baar
-// =====================================================================
 const CYCLE_S = 20;
-const START_AT_S = 20; // 0s par kuch nahi; 20s, 40s, 60s... par startRain + run
-const RUN_DELAY_S = 0; // startRain ke kitne sec baad run (0 = dono ek saath)
+const START_AT_S = 20; 
+const RUN_DELAY_S = 0; 
 
 // Plane.001 animation
 const PLANE_IN_S = 0.8;
@@ -31,15 +24,15 @@ const NORMAL_VELOCITY = 1.0;
 const GRAVITY = 9.81;
 const PARTICLE_SIZE = 0.05;
 
-// ---- Boondein CHOTI rakhne ke liye ----
-// 1 = Blender jitni (0.05 * 0.3675 = 0.018), 0.6 = thodi aur choti
+
+// 1 = Blender jitni (0.05 * 0.3675 = 0.018), 0.6 
 const RAIN_SIZE_MULT = 0.6;
 
-// Is height ke neeche boond khatam (scene-local y). Zameen dikhe to adjust karo.
-const RAIN_FLOOR_Y = -0.2;
-const POOL = 400; // ek saath itni boondein screen par (kaafi hai)
 
-const EMIT_START_S = 0; // barish run ke saath hi shuru
+const RAIN_FLOOR_Y = -0.2;
+const POOL = 400; 
+
+const EMIT_START_S = 0; 
 const EMIT_END_S = EMIT_START_S + EMIT_DURATION_S;
 const PLANE_OUT_START_S = EMIT_END_S + 1.2;
 
@@ -70,13 +63,11 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
     dummy: new THREE.Object3D(),
   });
 
-  // Plane.001 aur boond (Icosphere.002) dhoondo, InstancedMesh banao
   useEffect(() => {
     const S = st.current;
     let plane = null;
     let drop = null;
     scene.traverse((o) => {
-      // GLTFLoader naam se "." hata deta hai: Plane.001 -> Plane001
       if (o.isMesh && /^Plane\.?001$/.test(o.name)) plane = o;
       if (o.isMesh && /^Icosphere\.?002$/.test(o.name)) drop = o;
     });
@@ -85,7 +76,6 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
     if (!drop) console.warn("⚠️ Icosphere.002 (barish ki boond) GLB mein nahi mili");
     if (!plane || !drop) return;
 
-    // badal (Plane.001): shuru mein chhupa, click na pakde
     S.plane = plane;
     S.planeBaseScale = plane.scale.x;
     plane.material = plane.material.clone();
@@ -94,16 +84,14 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
     plane.material.depthWrite = false;
     plane.visible = false;
     plane.raycast = () => {};
-    plane.userData.ignoreBounds = true; // head-click height calculation mein na ginein
-
-    // template boond Blender mein door rakhi thi -> chhupa do, uski geometry/material use karo
+    plane.userData.ignoreBounds = true; 
     drop.visible = false;
     drop.userData.ignoreBounds = true;
     S.dropScale = drop.scale.x * PARTICLE_SIZE * RAIN_SIZE_MULT;
 
     const rain = new THREE.InstancedMesh(drop.geometry, drop.material, POOL);
     rain.frustumCulled = false;
-    rain.raycast = () => {}; // click boondon par na ruke
+    rain.raycast = () => {}; 
     rain.userData.ignoreBounds = true;
     rain.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     S.dummy.scale.setScalar(0);
@@ -126,10 +114,7 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
     const S = st.current;
     if (!S.plane || !S.rain) return;
     const dt = Math.min(rawDelta, 0.05);
-
-    // ---- cycle clock ----
-    // 0s: kuch nahi | 20s: startRain + run | 40s: startRain + run | ...
-    S.clock += Math.min(rawDelta, 1); // asli time se, taaki low fps par 20s sahi rahe
+    S.clock += Math.min(rawDelta, 1); 
     const idx = S.clock >= START_AT_S ? Math.floor((S.clock - START_AT_S) / CYCLE_S) : -1;
     if (idx !== S.idx) {
       S.idx = idx;
@@ -138,8 +123,6 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
     }
     const t = idx >= 0 ? S.clock - START_AT_S - idx * CYCLE_S : -1;
     S.t = t;
-
-    // ---- 1) Plane.001 animation ----
     let k = 0;
     if (t < 0) k = 0;
     else if (t < PLANE_IN_S) k = easeOutBack(t / PLANE_IN_S);
@@ -151,17 +134,13 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
     plane.visible = k > 0.001;
     plane.scale.setScalar(S.planeBaseScale * Math.max(k, 0));
     plane.material.opacity = THREE.MathUtils.clamp(k, 0, 1);
-
-    // ---- 2) "run" (RUN_DELAY_S baad, abhi startRain ke saath hi) ----
-    if (!S.runFired && t >= RUN_DELAY_S) { // t<0 par kabhi nahi chalega
+    if (!S.runFired && t >= RUN_DELAY_S) { 
       S.runFired = true;
       if (!busyRef.current) playOneShot("run");
     }
-
-    // ---- 3) barish emit (Plane.001 ke area se) ----
     if (t >= EMIT_START_S && t < EMIT_END_S) {
       S.acc += EMIT_RATE * dt;
-      const half = S.planeBaseScale; // poori plane ki chaudai se girein
+      const half = S.planeBaseScale;
       while (S.acc >= 1) {
         S.acc -= 1;
         let i = -1;
@@ -177,11 +156,10 @@ export function useRainCycle({ scene, busyRef, playOneShot }) {
         S.pz[i] = plane.position.z + (Math.random() * 2 - 1) * half;
         S.py[i] = plane.position.y - 0.05;
         S.vy[i] = NORMAL_VELOCITY;
-        S.age[i] = Math.random() * 0.05; // thoda random taaki ek saath na girein
+        S.age[i] = Math.random() * 0.05;
       }
     }
 
-    // ---- 4) boondein update ----
     const d = S.dummy;
     const rain = S.rain;
     for (let i = 0; i < POOL; i++) {

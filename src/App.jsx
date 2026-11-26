@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Chatbot from "./components/Chatbot";
 import KikooModel from "./3D_model/KikooModel";
+import { playWelcome } from "./utils/voice";
 
 function rng(seed) {
   let s = seed;
@@ -25,11 +26,13 @@ function App() {
   const [inputTarget, setInputTarget] = useState(null);
   const [thinking, setThinking] = useState(false);
 
-  useEffect(() => {
-    let stop;
-    const timer = setTimeout(() => { stop = playWelcome(setSpeaking); }, 0);
-    return () => { clearTimeout(timer); stop?.(); };
-  }, []);
+useEffect(() => {
+  const stop = playWelcome(setSpeaking);
+
+  return () => {
+    stop?.();
+  };
+}, []);
 
   const blades = useMemo(() => {
     const r = rng(7);

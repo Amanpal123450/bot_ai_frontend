@@ -448,6 +448,41 @@ export function chatWithVoice({
   });
 }
 
+export function playWelcome(onSpeakingChange) {
+  stopVoice();
+  let active = true;
+  // const removeListeners = () => UNLOCK_EVENTS.forEach((event) => document.removeEventListener(event, play));
+  const stop = () => {
+    if (!active) return;
+    active = false;
+    // removeListeners();
+    player.pause();
+    player.onplaying = player.onended = player.onerror = null;
+    if (currentAudio === player) currentAudio = null;
+    if (currentCleanup === stop) currentCleanup = null;
+    onSpeakingChange(false);
+  };
+  const play = () => {
+    if (!active) return;
+    player.play().catch((error) => {
+      if (!active) return;
+      if (error.name === "NotAllowedError") {
+        UNLOCK_EVENTS.forEach((event) => document.addEventListener(event, play));
+      } else stop();
+    });
+  };
+  currentAudio = player;
+  currentCleanup = stop;
+  player.src = `${import.meta.env.BASE_URL}audio/welcome.mp3`;
+  player.onplaying = () => {
+    // removeListeners();
+    onSpeakingChange(true);
+  };
+  player.onended = player.onerror = stop;
+  play();
+  return stop;
+}
+
 export function stopVoice() {
   playToken++;
   const id = activeId;
