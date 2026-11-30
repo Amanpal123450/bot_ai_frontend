@@ -13,7 +13,7 @@ import * as THREE from "three";
 import LottieBackground from "./Lottiebackground/Playgroundbackground";
 import { useRainCycle } from "./useRainCycle";
 
-const MODEL_URL = "/models/7_actions_checked.glb?v=angry-sleepy-20261126";
+const MODEL_URL = "/models/5_skin_finished_trunk_original.glb?v=angry-sleepy-20261126";
 const EYE_INTERVAL_MS = 6000;
 const HEAD_NECK_MARGIN = 0;
 const HEAD_TOP_FRACTION = 0.35;
